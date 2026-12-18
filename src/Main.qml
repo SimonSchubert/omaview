@@ -149,12 +149,24 @@ ApplicationWindow {
     readonly property bool reshaped: Math.abs(width - asked.width) <= 2 && Math.abs(height - asked.height) <= 2
     onReshapedChanged: if (reshaped) reshaping = false
     // The empty window, and a stream's until it is measured, fits a phone's screen too.
+    function emptySize() {
+        return Qt.size(Math.max(minimumWidth, Math.min(960, Math.round(screen.width * 0.8))),
+                       Math.max(minimumHeight, Math.min(540, Math.round(screen.height * 0.8))))
+    }
     Component.onCompleted: {
-        const w = Math.max(minimumWidth, Math.min(960, Math.round(Screen.width * 0.8)))
-        const h = Math.max(minimumHeight, Math.min(540, Math.round(Screen.height * 0.8)))
-        asked = Qt.size(w, h)
-        width = w
-        height = h
+        asked = emptySize()
+        width = asked.width
+        height = asked.height
+    }
+    // Wayland tells which screen the window opened on only once it's mapped, so
+    // it fits again then, but not when it's moved to another screen later.
+    property bool settled: false
+    onActiveChanged: settled = true
+    onScreenChanged: {
+        if (settled || sized || gridShown || fullscreen || managed)
+            return
+        const size = emptySize()
+        ask(size.width, size.height)
     }
     Timer {
         id: reshapeTimer
