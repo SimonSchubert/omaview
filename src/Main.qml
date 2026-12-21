@@ -159,9 +159,20 @@ ApplicationWindow {
         height = asked.height
     }
     // Wayland tells which screen the window opened on only once it's mapped, so
-    // it fits again then, but not when it's moved to another screen later.
+    // it fits again then, but not when it's moved to another screen later. The
+    // first frame comes a moment before that, and focus may never come.
     property bool settled: false
     onActiveChanged: settled = true
+    Connections {
+        target: win
+        enabled: !win.settled
+        function onFrameSwapped() { settleTimer.start() }
+    }
+    Timer {
+        id: settleTimer
+        interval: 500
+        onTriggered: win.settled = true
+    }
     onScreenChanged: {
         if (settled || sized || gridShown || fullscreen || managed)
             return
